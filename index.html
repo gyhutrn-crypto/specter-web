@@ -111,36 +111,84 @@ dialog::backdrop{background:rgba(1,5,12,.76);backdrop-filter:blur(5px)}
 <script>
 (function(){
 'use strict';
-const $=id=>document.getElementById(id);
-const state={tabs:[],active:0,settings:{scale:'1',tabPosition:'top',interval:'30'},backgrounds:[],slideTimer:null,db:null};
-let activeBgUrl=null;
-const storageKey='specter-web-v1';
-function safeLoad(){try{const s=JSON.parse(localStorage.getItem(storageKey)||'{}');state.settings={...state.settings,...(s.settings||{})};}catch(e){}}
-function save(){try{localStorage.setItem(storageKey,JSON.stringify({settings:state.settings}));}catch(e){setStatus('تعذر حفظ بعض الإعدادات');}}
-function setStatus(t){$('status').textContent=t;}
-function newTab(url=''){const tab={id:Date.now()+Math.random(),url,title:'تبويب جديد',history:[],index:-1};state.tabs.push(tab);state.active=state.tabs.length-1;if(url)navigate(url);else render();return tab;}
-function current(){return state.tabs[state.active];}
-function normalize(input){let v=input.trim();if(!v)return '';if(/^https?:\/\//i.test(v))return v;if(/^[\w.-]+\.[a-z]{2,}([/:?#].*)?$/i.test(v))return 'https://'+v;return 'https://www.google.com/search?q='+encodeURIComponent(v);}
-function navigate(raw,replace=false){const t=current();if(!t)return;const url=normalize(raw);if(!url)return;t.url=url;t.title=new URL(url).hostname; if(replace&&t.index>=0)t.history[t.index]=url;else{t.history=t.history.slice(0,t.index+1);t.history.push(url);t.index=t.history.length-1;}render();showFrame(url);$('address').value=url;setStatus('تم فتح العنوان داخل مساحة التصفح');}
-function showFrame(url){const w=$('workspace');w.innerHTML='';const box=document.createElement('div');box.className='framebox';const note=document.createElement('div');note.className='frame-note';const msg=document.createElement('span');msg.textContent='إذا لم يظهر الموقع، فقد يمنع التضمين داخل صفحات أخرى.';const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='فتح خارجياً ↗';note.append(msg,link);const frame=document.createElement('iframe');frame.src=url;frame.title='محتوى الموقع';frame.referrerPolicy='no-referrer';frame.setAttribute('allow','fullscreen; autoplay; clipboard-read; clipboard-write');box.append(note,frame);w.append(box);}
-function render(){const t=current();$('tabs').innerHTML='';state.tabs.forEach((tab,i)=>{const b=document.createElement('button');b.className='tab'+(i===state.active?' active':'');const name=document.createElement('span');name.textContent=tab.title;const close=document.createElement('span');close.className='close';close.textContent='×';close.title='إغلاق التبويب';close.onclick=e=>{e.stopPropagation();closeTab(i)};b.append(name,close);b.onclick=()=>{state.active=i;render();if(tab.url)showFrame(tab.url);else showWelcome();};$('tabs').append(b);});$('address').value=t?.url||'';$('backBtn').disabled=!t||t.index<=0;$('forwardBtn').disabled=!t||t.index>=t.history.length-1;}
-function showWelcome(){$('workspace').innerHTML='';const s=document.createElement('section');s.className='welcome';s.innerHTML='<h1>SPECTER</h1><p>ابدأ بكتابة عنوان موقع أو عبارة بحث في الأعلى.</p><div class="quick"><button data-url="https://www.google.com">Google</button><button data-url="https://www.youtube.com">YouTube</button><button data-url="https://www.wikipedia.org">Wikipedia</button></div>';s.querySelectorAll('[data-url]').forEach(b=>b.onclick=()=>navigate(b.dataset.url));$('workspace').append(s);}
-function closeTab(i){state.tabs.splice(i,1);if(!state.tabs.length){newTab();return;}if(state.active>=state.tabs.length)state.active=state.tabs.length-1;else if(i<state.active)state.active--;render();const t=current();t.url?showFrame(t.url):showWelcome();}
-$('goBtn').onclick=()=>navigate($('address').value);$('address').addEventListener('keydown',e=>{if(e.key==='Enter')navigate($('address').value)});$('newTabBtn').onclick=()=>newTab();$('homeBtn').onclick=()=>{const t=current();t.url='';t.history=[];t.index=-1;t.title='الرئيسية';render();showWelcome();};$('reloadBtn').onclick=()=>{const t=current();if(t.url)showFrame(t.url);};$('backBtn').onclick=()=>{const t=current();if(t.index>0){t.index--;t.url=t.history[t.index];render();showFrame(t.url);}};$('forwardBtn').onclick=()=>{const t=current();if(t.index<t.history.length-1){t.index++;t.url=t.history[t.index];render();showFrame(t.url);}};
-document.querySelectorAll('[data-url]').forEach(b=>b.onclick=()=>navigate(b.dataset.url));
-$('customizeBtn').onclick=()=>$('settings').showModal();$('closeSettings').onclick=()=>$('settings').close();
-function applySettings(){document.documentElement.style.setProperty('--scale',state.settings.scale);$('scale').value=state.settings.scale;$('tabPosition').value=state.settings.tabPosition;$('interval').value=state.settings.interval;const tabs=$('tabs'),toolbar=document.querySelector('.toolbar');if(state.settings.tabPosition==='bottom')toolbar.after(tabs);else $('header').after(tabs);}
-$('scale').onchange=e=>{state.settings.scale=e.target.value;applySettings();save();};$('tabPosition').onchange=e=>{state.settings.tabPosition=e.target.value;applySettings();save();};$('interval').onchange=e=>{state.settings.interval=e.target.value;save();};
-function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('specter-backgrounds',1);req.onupgradeneeded=()=>req.result.createObjectStore('items',{keyPath:'id',autoIncrement:true});req.onsuccess=()=>{state.db=req.result;resolve(state.db)};req.onerror=()=>reject(req.error);});}
-function dbRequest(mode,fn){return new Promise((resolve,reject)=>{const tx=state.db.transaction('items',mode);const req=fn(tx.objectStore('items'));req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
-async function refreshBackgrounds(){state.backgrounds=await dbRequest('readonly',s=>s.getAll());}
-async function addBg(){const f=$('backgroundFile').files[0];if(!f){setStatus('اختر صورة أو فيديو أولاً');return;}if(!f.type.startsWith('image/')&&!f.type.startsWith('video/'))return;try{await dbRequest('readwrite',s=>s.add({name:f.name,type:f.type,blob:f,created:Date.now()}));await refreshBackgrounds();setStatus('تم حفظ الخلفية على هذا الجهاز');$('backgroundFile').value='';}catch(e){setStatus('تعذر حفظ الملف؛ قد تكون مساحة التخزين غير كافية');}}
-function clearVisual(stopSlide=true){if(stopSlide&&state.slideTimer){clearInterval(state.slideTimer);state.slideTimer=null;}const old=$('bgMedia');if(old)old.remove();if(activeBgUrl){URL.revokeObjectURL(activeBgUrl);activeBgUrl=null;}$('app').style.backgroundImage='';}
-function showBg(item){clearVisual(false);if(!item)return;const url=URL.createObjectURL(item.blob);activeBgUrl=url;if(item.type.startsWith('video/')){const v=document.createElement('video');v.id='bgMedia';v.src=url;v.autoplay=true;v.loop=true;v.muted=true;v.playsInline=true;v.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:auto';v.onclick=()=>{clearVisual();setStatus('تم إيقاف الخلفية المتحركة');};$('app').prepend(v);}else{$('app').style.backgroundImage='url("'+url+'")';}}
-async function startSlide(){await refreshBackgrounds();clearVisual();if(!state.backgrounds.length){setStatus('أضف خلفيات أولاً');return;}let i=0;const images=state.backgrounds.filter(x=>x.type.startsWith('image/'));if(!images.length){showBg(state.backgrounds[0]);return;}showBg(images[i]);state.slideTimer=setInterval(()=>{i=(i+1)%images.length;showBg(images[i]);},Number(state.settings.interval)*1000);setStatus('عرض الشرائح يعمل');}
-$('addBackground').onclick=addBg;$('startSlideshow').onclick=startSlide;$('stopSlideshow').onclick=()=>{clearVisual();setStatus('تم إيقاف الخلفية');};$('clearBackgrounds').onclick=async()=>{if(!confirm('حذف جميع الخلفيات المحفوظة على هذا الجهاز؟'))return;await dbRequest('readwrite',s=>s.clear());await refreshBackgrounds();clearVisual();setStatus('تم حذف الخلفيات');};$('resetSettings').onclick=()=>{state.settings={scale:'1',tabPosition:'top',interval:'30'};applySettings();save();setStatus('تمت إعادة ضبط المظهر');};
-safeLoad();applySettings();openDB().then(refreshBackgrounds).catch(()=>setStatus('تخزين الخلفيات غير متاح في هذا المتصفح'));newTab();
-if('serviceWorker'in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+function init(){
+ const $=id=>document.getElementById(id);
+ const state={tabs:[],active:0,settings:{scale:'1',tabPosition:'top',interval:'30'},items:[],db:null,timer:null,bgUrl:null};
+ const say=t=>{const n=$('status');if(n)n.textContent=t;};
+ const current=()=>state.tabs[state.active];
+ function loadSettings(){try{const v=JSON.parse(localStorage.getItem('specter-web-v1')||'{}');Object.assign(state.settings,v.settings||{});}catch(e){}}
+ function saveSettings(){try{localStorage.setItem('specter-web-v1',JSON.stringify({settings:state.settings}));}catch(e){say('تعذر حفظ الإعدادات');}}
+ function render(){
+  const list=$('tabs');list.replaceChildren();
+  state.tabs.forEach((tab,i)=>{
+   const b=document.createElement('button');b.type='button';b.className='tab'+(i===state.active?' active':'');b.dataset.tab=String(i);
+   const label=document.createElement('span');label.textContent=tab.title;
+   const close=document.createElement('span');close.className='close';close.textContent='×';close.dataset.close=String(i);close.setAttribute('aria-label','إغلاق التبويب');
+   b.append(label,close);list.append(b);
+  });
+  const t=current();$('address').value=t&&t.url||'';$('backBtn').disabled=!t||t.index<=0;$('forwardBtn').disabled=!t||t.index>=t.history.length-1;
+ }
+ function welcome(){
+  const w=$('workspace');w.replaceChildren();const s=document.createElement('section');s.className='welcome';
+  const h=document.createElement('h1');h.textContent='SPECTER';const p=document.createElement('p');p.textContent='ابدأ بكتابة عنوان موقع أو عبارة بحث في الأعلى.';
+  const q=document.createElement('div');q.className='quick';
+  [['Google','https://www.google.com'],['YouTube','https://www.youtube.com'],['Wikipedia','https://www.wikipedia.org']].forEach(([name,url])=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.url=url;q.append(b);});
+  s.append(h,p,q);w.append(s);
+ }
+ function showFrame(url){
+  const w=$('workspace');w.replaceChildren();const box=document.createElement('div');box.className='framebox';const note=document.createElement('div');note.className='frame-note';
+  const msg=document.createElement('span');msg.textContent='إذا لم يظهر الموقع فقد يمنع التضمين داخل صفحات أخرى.';
+  const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='فتح خارجياً ↗';note.append(msg,a);
+  const frame=document.createElement('iframe');frame.src=url;frame.title='محتوى الموقع';frame.referrerPolicy='no-referrer';frame.setAttribute('allow','fullscreen; autoplay');box.append(note,frame);w.append(box);
+ }
+ function normalized(raw){let v=String(raw||'').trim();if(!v)return '';if(/^https?:\/\//i.test(v))return v;if(/^[\w.-]+\.[a-z]{2,}([/:?#].*)?$/i.test(v))return 'https://'+v;return 'https://www.google.com/search?q='+encodeURIComponent(v);}
+ function go(raw){const t=current(),url=normalized(raw);if(!t||!url)return;try{const parsed=new URL(url);if(!/^https?:$/.test(parsed.protocol))throw Error('protocol');t.url=url;t.title=parsed.hostname;t.history=t.history.slice(0,t.index+1);t.history.push(url);t.index=t.history.length-1;render();showFrame(url);say('تم فتح العنوان');}catch(e){say('تعذر فتح العنوان');}}
+ function addTab(){state.tabs.push({url:'',title:'تبويب جديد',history:[],index:-1});state.active=state.tabs.length-1;render();welcome();}
+ function closeTab(i){state.tabs.splice(i,1);if(!state.tabs.length){addTab();return;}if(state.active>=state.tabs.length)state.active=state.tabs.length-1;else if(i<state.active)state.active--;render();const t=current();t.url?showFrame(t.url):welcome();}
+ function apply(){
+  document.documentElement.style.setProperty('--scale',state.settings.scale);
+  $('scale').value=state.settings.scale;$('tabPosition').value=state.settings.tabPosition;$('interval').value=state.settings.interval;
+  const tabs=$('tabs'),toolbar=document.querySelector('.toolbar');
+  if(state.settings.tabPosition==='bottom')toolbar.after(tabs);else $('header').after(tabs);
+ }
+ function clearBg(stop){if(stop&&state.timer){clearInterval(state.timer);state.timer=null;}const v=$('bgMedia');if(v)v.remove();if(state.bgUrl){URL.revokeObjectURL(state.bgUrl);state.bgUrl=null;}$('app').style.backgroundImage='';}
+ function showBg(item){clearBg(false);if(!item)return;state.bgUrl=URL.createObjectURL(item.blob);if(item.type.indexOf('video/')===0){const v=document.createElement('video');v.id='bgMedia';v.src=state.bgUrl;v.autoplay=true;v.loop=true;v.muted=true;v.playsInline=true;v.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none';$('app').prepend(v);}else $('app').style.backgroundImage='url("'+state.bgUrl+'")';}
+ function openDB(){return new Promise((resolve,reject)=>{if(!window.indexedDB){reject(Error('IndexedDB unavailable'));return;}const req=indexedDB.open('specter-backgrounds',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('items'))req.result.createObjectStore('items',{keyPath:'id',autoIncrement:true});};req.onsuccess=()=>{state.db=req.result;resolve();};req.onerror=()=>reject(req.error);});}
+ function dbRun(mode,action){return new Promise((resolve,reject)=>{if(!state.db){reject(Error('DB unavailable'));return;}const tx=state.db.transaction('items',mode);const req=action(tx.objectStore('items'));req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);tx.onerror=()=>reject(tx.error);});}
+ async function refresh(){state.items=await dbRun('readonly',s=>s.getAll());}
+ async function addBackground(){const file=$('backgroundFile').files[0];if(!file){say('اختر صورة أو فيديو أولاً');return;}try{await dbRun('readwrite',s=>s.add({name:file.name,type:file.type,blob:file}));await refresh();$('backgroundFile').value='';say('تم حفظ الخلفية على الجهاز');}catch(e){say('تعذر حفظ الخلفية؛ تحقق من مساحة التخزين');}}
+ async function slideshow(){try{await refresh();clearBg(true);const images=state.items.filter(x=>x.type.indexOf('image/')===0);if(!images.length){say('أضف صوراً أولاً لعرض الشرائح');return;}let i=0;showBg(images[0]);state.timer=setInterval(()=>{i=(i+1)%images.length;showBg(images[i]);},Number(state.settings.interval)*1000);say('عرض الشرائح يعمل');}catch(e){say('تخزين الخلفيات غير متاح');}}
+ document.addEventListener('click',function(e){
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.close!==undefined){e.stopPropagation();closeTab(Number(b.dataset.close));return;}
+  if(b.dataset.tab!==undefined){const i=Number(b.dataset.tab);state.active=i;render();const t=current();t.url?showFrame(t.url):welcome();return;}
+  if(b.dataset.url){go(b.dataset.url);return;}
+  switch(b.id){
+   case 'goBtn':go($('address').value);break;
+   case 'newTabBtn':addTab();break;
+   case 'homeBtn':{const t=current();t.url='';t.title='الرئيسية';t.history=[];t.index=-1;render();welcome();break;}
+   case 'reloadBtn':{const t=current();if(t&&t.url)showFrame(t.url);break;}
+   case 'backBtn':{const t=current();if(t&&t.index>0){t.index--;t.url=t.history[t.index];render();showFrame(t.url);}break;}
+   case 'forwardBtn':{const t=current();if(t&&t.index<t.history.length-1){t.index++;t.url=t.history[t.index];render();showFrame(t.url);}break;}
+   case 'customizeBtn':$('settings').showModal();break;
+   case 'closeSettings':$('settings').close();break;
+   case 'addBackground':addBackground();break;
+   case 'startSlideshow':slideshow();break;
+   case 'stopSlideshow':clearBg(true);say('تم إيقاف الخلفية');break;
+   case 'clearBackgrounds':(async()=>{if(!confirm('حذف جميع الخلفيات المحفوظة على هذا الجهاز؟'))return;try{await dbRun('readwrite',s=>s.clear());await refresh();clearBg(true);say('تم حذف الخلفيات');}catch(err){say('تعذر الوصول إلى مكتبة الخلفيات');}})();break;
+   case 'resetSettings':state.settings={scale:'1',tabPosition:'top',interval:'30'};apply();saveSettings();say('تمت إعادة ضبط المظهر');break;
+  }
+ });
+ $('address').addEventListener('keydown',e=>{if(e.key==='Enter')go($('address').value);});
+ $('scale').addEventListener('change',e=>{state.settings.scale=e.target.value;apply();saveSettings();});
+ $('tabPosition').addEventListener('change',e=>{state.settings.tabPosition=e.target.value;apply();saveSettings();});
+ $('interval').addEventListener('change',e=>{state.settings.interval=e.target.value;saveSettings();});
+ window.addEventListener('error',()=>say('حدث خطأ في الواجهة؛ أعد تحميل الصفحة'));
+ loadSettings();apply();addTab();
+ openDB().then(refresh).catch(()=>say('التصفح يعمل؛ مكتبة الخلفيات غير متاحة في هذا المتصفح'));
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
 </body>
