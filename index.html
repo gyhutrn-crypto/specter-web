@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10131b">
+<meta name="description" content="SPECTER Web — مساحة تصفح شخصية للويب">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>SPECTER Web</title>
+<style>
+:root{color-scheme:dark;--bg:#10131b;--panel:#191e29;--panel2:#222938;--line:#30394b;--text:#eef2f8;--muted:#9ba8bb;--accent:#8ca8ff;--scale:1}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}body{font-size:calc(15px * var(--scale));overflow:hidden}
+button,input,select{font:inherit}button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:11px;padding:9px 12px;cursor:pointer}button:hover{border-color:var(--accent)}button:disabled{opacity:.4;cursor:not-allowed}
+.app{height:100dvh;display:flex;flex-direction:column;background-position:center;background-size:cover;position:relative}.app:before{content:"";position:absolute;inset:0;background:rgba(8,11,17,.72);pointer-events:none}.app>*{position:relative}
+header{padding:12px 14px 8px;display:flex;align-items:center;gap:12px}.brand{font-weight:800;letter-spacing:2px;font-size:19px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1px;font-weight:500}.head-actions{margin-inline-start:auto;display:flex;gap:8px}
+.tabs{display:flex;gap:7px;padding:5px 12px 10px;overflow-x:auto;scrollbar-width:thin}.tab{min-width:112px;max-width:190px;display:flex;align-items:center;gap:8px;white-space:nowrap;padding:8px 10px;background:#171d29cc}.tab.active{border-color:var(--accent);background:#28344acc}.tab span{overflow:hidden;text-overflow:ellipsis;flex:1}.tab .close{border:0;padding:0 3px;background:transparent;color:var(--muted)}
+.toolbar{display:flex;gap:7px;padding:0 12px 12px;align-items:center}.navbuttons{display:flex;gap:5px}.navbuttons button{min-width:39px;padding:9px}.address-wrap{display:flex;flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:13px;overflow:hidden}.address-wrap input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);padding:11px 13px;direction:ltr;text-align:left}.address-wrap button{border:0;border-radius:0;background:transparent}.go{background:var(--accent);color:#111827;border:0;border-radius:10px;margin:3px;padding:7px 13px;font-weight:700}
+.workspace{flex:1;min-height:0;margin:0 12px 12px;border:1px solid var(--line);border-radius:16px;background:#111722eF;overflow:hidden;position:relative}.welcome{height:100%;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}.welcome h1{font-size:clamp(32px,6vw,58px);letter-spacing:5px;margin:0}.welcome p{color:var(--muted);max-width:560px;line-height:1.8}.quick{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin-top:12px}.quick button{min-width:105px}.framebox{height:100%;display:flex;flex-direction:column}.frame-note{padding:8px 12px;background:#272e3d;color:#d8e1f2;font-size:12px;display:flex;gap:8px;align-items:center}.frame-note span{flex:1}.frame-note a{color:#c4d2ff}.framebox iframe{width:100%;height:100%;border:0;background:white}
+footer{display:flex;justify-content:space-between;gap:10px;padding:0 15px 10px;color:var(--muted);font-size:11px}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--text);width:min(520px,calc(100% - 24px));padding:0;box-shadow:0 25px 90px #0009}dialog::backdrop{background:#0009}.modal-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.modal-body{padding:18px;display:grid;gap:15px;max-height:70dvh;overflow:auto}.field{display:grid;gap:7px;color:var(--muted);font-size:13px}.field input,.field select{width:100%;background:#101621;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px}.actions{display:flex;gap:8px;flex-wrap:wrap}.hint{color:var(--muted);font-size:12px;line-height:1.7}.danger{border-color:#854c55;color:#ffc1c8}
+@media(max-width:650px){header{padding:10px}.brand{font-size:16px}.head-actions button{padding:8px}.toolbar{flex-wrap:wrap}.navbuttons{order:2}.address-wrap{order:1;flex-basis:100%}.workspace{margin:0 8px 8px}.tabs{padding-inline:8px}.tab{min-width:100px}footer{padding-bottom:max(10px,env(safe-area-inset-bottom))}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<header><div class="brand">SPECTER <small>WEB WORKSPACE</small></div><div class="head-actions"><button id="customizeBtn" title="تخصيص المظهر">⚙ المظهر</button><button id="newTabBtn" title="تبويب جديد">＋</button></div></header>
+<nav class="tabs" id="tabs" aria-label="التبويبات"></nav>
+<div class="toolbar">
+<div class="address-wrap"><input id="address" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="ابحث أو أدخل عنوان موقع"><button class="go" id="goBtn">انتقال</button></div>
+<div class="navbuttons"><button id="backBtn" title="رجوع" disabled>←</button><button id="forwardBtn" title="تقدم" disabled>→</button><button id="reloadBtn" title="تحديث">⟳</button><button id="homeBtn" title="الرئيسية">⌂</button></div>
+</div>
+<main class="workspace" id="workspace">
+<section class="welcome" id="welcome"><h1>SPECTER</h1><p>مساحة تصفح ويب بسيطة وخاصة. اكتب عنوان موقع أو ابحث من شريط العنوان. يمكنك تخصيص المظهر وإضافة خلفياتك على هذا الجهاز.</p><div class="quick"><button data-url="https://www.google.com">Google</button><button data-url="https://www.youtube.com">YouTube</button><button data-url="https://www.wikipedia.org">Wikipedia</button></div><p class="hint">بعض المواقع تمنع العرض داخل هذه الصفحة. عندها استخدم زر «فتح خارجياً» الذي يظهر أعلى مساحة التصفح.</p></section>
+</main>
+<footer><span>نسخة ويب — الإعدادات والخلفيات محفوظة محلياً على هذا الجهاز</span><span id="status">جاهز</span></footer>
+</div>
+<dialog id="settings">
+<div class="modal-head"><strong>تخصيص SPECTER</strong><button id="closeSettings">✕</button></div>
+<div class="modal-body">
+<label class="field">حجم الواجهة<select id="scale"><option value=".9">صغير</option><option value="1" selected>متوسط</option><option value="1.1">كبير</option><option value="1.2">كبير جداً</option></select></label>
+<label class="field">موضع التبويبات<select id="tabPosition"><option value="top">أعلى شريط العنوان</option><option value="bottom">أسفل شريط العنوان</option></select></label>
+<label class="field">خلفية صورة أو فيديو<input id="backgroundFile" type="file" accept="image/*,video/*"></label>
+<label class="field">مدة عرض كل صورة<select id="interval"><option value="15">15 ثانية</option><option value="30">30 ثانية</option><option value="60">60 ثانية</option></select></label>
+<div class="actions"><button id="addBackground">إضافة إلى مكتبة الخلفيات</button><button id="startSlideshow">تشغيل عرض الشرائح</button><button id="stopSlideshow">إيقاف العرض</button><button id="clearBackgrounds" class="danger">حذف الخلفيات المحفوظة</button></div>
+<p class="hint">الخلفيات تحفظ في مساحة التخزين المحلية للمتصفح. قد يحذف نظام الهاتف بيانات المواقع عند ضغط مساحة التخزين. لا يوجد رفع سحابي أو مزامنة بين الأجهزة حالياً.</p>
+<div class="actions"><button id="resetSettings">إعادة ضبط المظهر</button></div>
+</div></dialog>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const state={tabs:[],active:0,settings:{scale:'1',tabPosition:'top',interval:'30'},backgrounds:[],slideTimer:null,db:null};
+const storageKey='specter-web-v1';
+function safeLoad(){try{const s=JSON.parse(localStorage.getItem(storageKey)||'{}');state.settings={...state.settings,...(s.settings||{})};}catch(e){}}
+function save(){try{localStorage.setItem(storageKey,JSON.stringify({settings:state.settings}));}catch(e){setStatus('تعذر حفظ بعض الإعدادات');}}
+function setStatus(t){$('status').textContent=t;}
+function newTab(url=''){const tab={id:Date.now()+Math.random(),url,title:'تبويب جديد',history:[],index:-1};state.tabs.push(tab);state.active=state.tabs.length-1;if(url)navigate(url);else render();return tab;}
+function current(){return state.tabs[state.active];}
+function normalize(input){let v=input.trim();if(!v)return '';if(/^https?:\/\//i.test(v))return v;if(/^[\w.-]+\.[a-z]{2,}([/:?#].*)?$/i.test(v))return 'https://'+v;return 'https://www.google.com/search?q='+encodeURIComponent(v);}
+function navigate(raw,replace=false){const t=current();if(!t)return;const url=normalize(raw);if(!url)return;t.url=url;t.title=new URL(url).hostname; if(replace&&t.index>=0)t.history[t.index]=url;else{t.history=t.history.slice(0,t.index+1);t.history.push(url);t.index=t.history.length-1;}render();showFrame(url);$('address').value=url;setStatus('تم فتح العنوان داخل مساحة التصفح');}
+function showFrame(url){const w=$('workspace');w.innerHTML='';const box=document.createElement('div');box.className='framebox';const note=document.createElement('div');note.className='frame-note';const msg=document.createElement('span');msg.textContent='إذا لم يظهر الموقع، فقد يمنع التضمين داخل صفحات أخرى.';const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='فتح خارجياً ↗';note.append(msg,link);const frame=document.createElement('iframe');frame.src=url;frame.title='محتوى الموقع';frame.referrerPolicy='no-referrer';frame.setAttribute('allow','fullscreen; autoplay; clipboard-read; clipboard-write');box.append(note,frame);w.append(box);}
+function render(){const t=current();$('tabs').innerHTML='';state.tabs.forEach((tab,i)=>{const b=document.createElement('button');b.className='tab'+(i===state.active?' active':'');const name=document.createElement('span');name.textContent=tab.title;const close=document.createElement('span');close.className='close';close.textContent='×';close.title='إغلاق التبويب';close.onclick=e=>{e.stopPropagation();closeTab(i)};b.append(name,close);b.onclick=()=>{state.active=i;render();if(tab.url)showFrame(tab.url);else showWelcome();};$('tabs').append(b);});$('address').value=t?.url||'';$('backBtn').disabled=!t||t.index<=0;$('forwardBtn').disabled=!t||t.index>=t.history.length-1;}
+function showWelcome(){$('workspace').innerHTML='';const s=document.createElement('section');s.className='welcome';s.innerHTML='<h1>SPECTER</h1><p>ابدأ بكتابة عنوان موقع أو عبارة بحث في الأعلى.</p><div class="quick"><button data-url="https://www.google.com">Google</button><button data-url="https://www.youtube.com">YouTube</button><button data-url="https://www.wikipedia.org">Wikipedia</button></div>';s.querySelectorAll('[data-url]').forEach(b=>b.onclick=()=>navigate(b.dataset.url));$('workspace').append(s);}
+function closeTab(i){state.tabs.splice(i,1);if(!state.tabs.length){newTab();return;}if(state.active>=state.tabs.length)state.active=state.tabs.length-1;else if(i<state.active)state.active--;render();const t=current();t.url?showFrame(t.url):showWelcome();}
+$('goBtn').onclick=()=>navigate($('address').value);$('address').addEventListener('keydown',e=>{if(e.key==='Enter')navigate($('address').value)});$('newTabBtn').onclick=()=>newTab();$('homeBtn').onclick=()=>{const t=current();t.url='';t.history=[];t.index=-1;t.title='الرئيسية';render();showWelcome();};$('reloadBtn').onclick=()=>{const t=current();if(t.url)showFrame(t.url);};$('backBtn').onclick=()=>{const t=current();if(t.index>0){t.index--;t.url=t.history[t.index];render();showFrame(t.url);}};$('forwardBtn').onclick=()=>{const t=current();if(t.index<t.history.length-1){t.index++;t.url=t.history[t.index];render();showFrame(t.url);}};
+document.querySelectorAll('[data-url]').forEach(b=>b.onclick=()=>navigate(b.dataset.url));
+$('customizeBtn').onclick=()=>$('settings').showModal();$('closeSettings').onclick=()=>$('settings').close();
+function applySettings(){document.documentElement.style.setProperty('--scale',state.settings.scale);$('scale').value=state.settings.scale;$('tabPosition').value=state.settings.tabPosition;$('interval').value=state.settings.interval;const tabs=$('tabs'),toolbar=document.querySelector('.toolbar');if(state.settings.tabPosition==='bottom')toolbar.after(tabs);else $('header').after(tabs);}
+$('scale').onchange=e=>{state.settings.scale=e.target.value;applySettings();save();};$('tabPosition').onchange=e=>{state.settings.tabPosition=e.target.value;applySettings();save();};$('interval').onchange=e=>{state.settings.interval=e.target.value;save();};
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('specter-backgrounds',1);req.onupgradeneeded=()=>req.result.createObjectStore('items',{keyPath:'id',autoIncrement:true});req.onsuccess=()=>{state.db=req.result;resolve(state.db)};req.onerror=()=>reject(req.error);});}
+function dbRequest(mode,fn){return new Promise((resolve,reject)=>{const tx=state.db.transaction('items',mode);const req=fn(tx.objectStore('items'));req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+async function refreshBackgrounds(){state.backgrounds=await dbRequest('readonly',s=>s.getAll());}
+async function addBg(){const f=$('backgroundFile').files[0];if(!f){setStatus('اختر صورة أو فيديو أولاً');return;}if(!f.type.startsWith('image/')&&!f.type.startsWith('video/'))return;try{await dbRequest('readwrite',s=>s.add({name:f.name,type:f.type,blob:f,created:Date.now()}));await refreshBackgrounds();setStatus('تم حفظ الخلفية على هذا الجهاز');$('backgroundFile').value='';}catch(e){setStatus('تعذر حفظ الملف؛ قد تكون مساحة التخزين غير كافية');}}
+function clearVisual(){if(state.slideTimer)clearInterval(state.slideTimer);state.slideTimer=null;const old=$('bgMedia');if(old)old.remove();$('app').style.backgroundImage='';}
+function showBg(item){clearVisual();if(!item)return;const url=URL.createObjectURL(item.blob);if(item.type.startsWith('video/')){const v=document.createElement('video');v.id='bgMedia';v.src=url;v.autoplay=true;v.loop=true;v.muted=true;v.playsInline=true;v.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:auto';v.onclick=()=>{clearVisual();setStatus('تم إيقاف الخلفية المتحركة');};$('app').prepend(v);}else{$('app').style.backgroundImage='url("'+url+'")';}}
+async function startSlide(){await refreshBackgrounds();if(!state.backgrounds.length){setStatus('أضف خلفيات أولاً');return;}let i=0;const images=state.backgrounds.filter(x=>x.type.startsWith('image/'));if(!images.length){showBg(state.backgrounds[0]);return;}showBg(images[i]);state.slideTimer=setInterval(()=>{i=(i+1)%images.length;showBg(images[i]);},Number(state.settings.interval)*1000);setStatus('عرض الشرائح يعمل');}
+$('addBackground').onclick=addBg;$('startSlideshow').onclick=startSlide;$('stopSlideshow').onclick=()=>{clearVisual();setStatus('تم إيقاف الخلفية');};$('clearBackgrounds').onclick=async()=>{if(!confirm('حذف جميع الخلفيات المحفوظة على هذا الجهاز؟'))return;await dbRequest('readwrite',s=>s.clear());await refreshBackgrounds();clearVisual();setStatus('تم حذف الخلفيات');};$('resetSettings').onclick=()=>{state.settings={scale:'1',tabPosition:'top',interval:'30'};applySettings();save();setStatus('تمت إعادة ضبط المظهر');};
+safeLoad();applySettings();openDB().then(refreshBackgrounds).catch(()=>setStatus('تخزين الخلفيات غير متاح في هذا المتصفح'));newTab();
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+})();
+</script>
+</body>
+</html>
