@@ -142,7 +142,7 @@ function init(){
   const frame=document.createElement('iframe');frame.src=url;frame.title='محتوى الموقع';frame.referrerPolicy='no-referrer';frame.setAttribute('allow','fullscreen; autoplay');box.append(note,frame);w.append(box);
  }
  function normalized(raw){let v=String(raw||'').trim();if(!v)return '';if(/^https?:\/\//i.test(v))return v;if(/^[\w.-]+\.[a-z]{2,}([/:?#].*)?$/i.test(v))return 'https://'+v;return 'https://www.google.com/search?q='+encodeURIComponent(v);}
- function go(raw){const t=current(),url=normalized(raw);if(!t||!url)return;try{const parsed=new URL(url);if(!/^https?:$/.test(parsed.protocol))throw Error('protocol');t.url=url;t.title=parsed.hostname;t.history=t.history.slice(0,t.index+1);t.history.push(url);t.index=t.history.length-1;render();showFrame(url);say('تم فتح العنوان');}catch(e){say('تعذر فتح العنوان');}}
+ function go(raw){const url=normalized(raw);if(!url)return;let t=current();if(t&&(t.url||t.history.length)){addTab();t=current();}if(!t){addTab();t=current();}try{const parsed=new URL(url);if(!/^https?:$/.test(parsed.protocol))throw Error('protocol');t.url=url;t.title=parsed.hostname;t.history=t.history.slice(0,t.index+1);t.history.push(url);t.index=t.history.length-1;render();showFrame(url);say('تم فتح العنوان');}catch(e){say('تعذر فتح العنوان');}}
  function addTab(){state.tabs.push({url:'',title:'تبويب جديد',history:[],index:-1});state.active=state.tabs.length-1;render();welcome();}
  function closeTab(i){state.tabs.splice(i,1);if(!state.tabs.length){addTab();return;}if(state.active>=state.tabs.length)state.active=state.tabs.length-1;else if(i<state.active)state.active--;render();const t=current();t.url?showFrame(t.url):welcome();}
  function apply(){
